@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Day & Day - 减脂生活记录</title>
+    <!-- 引入 FontAwesome 图标库 -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <!-- 引入 Chart.js 用于绘制曲线图 -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- 全局 Loading 遮罩层 -->
+    <div id="global-loading" class="loading-overlay">
+        <div class="spinner"></div>
+        <p>正在同步云端数据...</p>
+    </div>
+
+    <div class="app-container">
+        
+        <!-- 左侧边栏：日历与待办事项 -->
+        <aside class="sidebar">
+            <div class="brand">
+                <h1>Day & Day</h1>
+                <p>记录每一天的健康生活</p>
+            </div>
+
+            <!-- 日历模块 -->
+            <div class="calendar-wrapper">
+                <div class="calendar-header">
+                    <button id="prev-month"><i class="fas fa-chevron-left"></i></button>
+                    <h3 id="calendar-month-year">2023年10月</h3>
+                    <button id="next-month"><i class="fas fa-chevron-right"></i></button>
+                </div>
+                <div class="calendar-grid weekdays">
+                    <div>日</div><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div>六</div>
+                </div>
+                <div class="calendar-grid days" id="calendar-days">
+                    <!-- JS 动态生成日历 -->
+                </div>
+            </div>
+
+            <!-- 待办/事件管理 -->
+            <div class="todo-wrapper">
+                <h3><i class="fas fa-tasks"></i> 待办与事件 (<span id="todo-date-display">今天</span>)</h3>
+                <div class="input-row">
+                    <input type="text" id="todo-input" placeholder="输入要做的事情..." style="flex:1;">
+                    <button id="add-todo" class="btn primary"><i class="fas fa-plus"></i></button>
+                </div>
+                <ul class="todo-list" id="todo-list">
+                    <!-- JS 动态加载待办 -->
+                </ul>
+            </div>
+        </aside>
+
+        <!-- 右侧主要内容区：图表与数据录入 -->
+        <main class="main-content">
+            <header class="main-header">
+                <h2 id="current-date-title">2023年10月15日 记录</h2>
+                <div class="header-actions">
+                    <button id="view-history-btn" class="btn outline"><i class="fas fa-list-alt"></i> 40天总览</button>
+                    <button id="today-btn" class="btn outline">回到今天</button>
+                </div>
+            </header>
+
+            <!-- 数据可视化图表 (曲线变化) -->
+            <section class="charts-section">
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3><i class="fas fa-balance-scale"></i> 体重趋势 (5.19 - 6.29)</h3>
+                        <div class="unit-toggle">
+                            <button id="unit-kg-btn" class="btn outline active">kg</button>
+                            <button id="unit-jin-btn" class="btn outline">斤</button>
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="weight-chart"></canvas>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3><i class="fas fa-bed"></i> 睡眠时间趋势 (5.19 - 6.29)</h3>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="sleep-chart"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 每日数据录入网格 -->
+            <section class="inputs-grid">
+                
+                <!-- 1. 体重 -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3><i class="fas fa-weight"></i> 体重</h3>
+                        <span id="weight-display" class="badge">-- kg</span>
+                    </div>
+                    <div class="input-row">
+                        <div class="weight-input-group">
+                            <input type="number" id="weight-input" step="0.1" placeholder="如: 65.5">
+                            <span class="unit">kg</span>
+                        </div>
+                        <div class="action-group">
+                            <button id="save-weight" class="btn primary btn-action">保存</button>
+                            <button id="delete-weight" class="btn delete-action">清空</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. 作息 -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3><i class="fas fa-moon"></i> 作息</h3>
+                        <span id="sleep-display" class="badge">--</span>
+                    </div>
+                    <div class="input-row multi">
+                        <div class="time-col">
+                            <label>昨晚入睡</label>
+                            <input type="time" id="sleep-time">
+                        </div>
+                        <div class="time-col">
+                            <label>今早起床</label>
+                            <input type="time" id="wake-time">
+                        </div>
+                        <div class="action-group">
+                            <button id="save-sleep" class="btn primary btn-action">保存</button>
+                            <button id="delete-sleep" class="btn delete-action">清空</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. 饮食 -->
+                <div class="card full-width">
+                    <div class="card-header">
+                        <h3><i class="fas fa-utensils"></i> 饮食记录</h3>
+                    </div>
+                    <div class="input-row">
+                        <input type="time" id="meal-time">
+                        <input type="text" id="meal-food" placeholder="" style="flex:1;">
+                        <button id="add-meal" class="btn primary btn-action">添加</button>
+                    </div>
+                    <ul class="record-list" id="meal-list"></ul>
+                </div>
+
+                <!-- 4. 其他活动 -->
+                <div class="card full-width">
+                    <div class="card-header">
+                        <h3><i class="fas fa-star"></i> 其他活动</h3>
+                    </div>
+                    <div class="input-row">
+                        <input type="text" id="activity-input" placeholder="例如: 维生素、泡脚等" style="flex:1;">
+                        <button id="add-activity" class="btn primary btn-action">添加</button>
+                    </div>
+                    <ul class="record-list" id="activity-list"></ul>
+                </div>
+
+            </section>
+        </main>
+    </div>
+
+    <!-- 40天总览弹窗 -->
+    <div id="history-modal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2><i class="fas fa-list"></i> 40天总览 (5.19 - 6.29)</h2>
+                <button id="close-modal-btn" class="btn-close"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="modal-body" id="history-list">
+                <!-- JS 动态生成历史列表 -->
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
