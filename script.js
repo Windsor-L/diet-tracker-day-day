@@ -678,10 +678,6 @@ document.addEventListener('DOMContentLoaded', () => {
                     },
                     scales: {
                         y: {
-                            title: {
-                                display: true,
-                                text: '时间点'
-                            },
                             ticks: {
                                 callback: function(value) {
                                     return floatToTime(value);
