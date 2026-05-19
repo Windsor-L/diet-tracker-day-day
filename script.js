@@ -73,6 +73,10 @@ document.addEventListener('DOMContentLoaded', () => {
     init();
 
     async function init() {
+        // 先尝试从本地加载，以便页面能立刻渲染
+        loadDataFromLocal();
+        updateAll();
+
         // 从云端加载数据
         await loadDataFromCloud();
 
@@ -211,7 +215,7 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             // 如果 localStorage 里有以前的旧数据，并且云端是空的，可以考虑做一次数据迁移。
             // 这里为了简单，我们优先读取云端，如果云端失败或为空，再退回本地
-            const response = await fetch(`${JSONBIN_URL}/${JSONBIN_BIN_ID}`, {
+            const response = await fetch(`${JSONBIN_URL}/${JSONBIN_BIN_ID}/latest`, {
                 method: 'GET',
                 headers: {
                     'X-Access-Key': JSONBIN_ACCESS_KEY
@@ -229,6 +233,7 @@ document.addEventListener('DOMContentLoaded', () => {
             loadDataFromLocal();
         } finally {
             hideLoading();
+            updateAll(); // 确保加载完成后更新UI
         }
     }
 
