@@ -1,13 +1,4 @@
 document.addEventListener('DOMContentLoaded', () => {
-    // --- JSONBin API Config ---
-    const JSONBIN_URL = 'https://api.jsonbin.io/v3/b';
-    const JSONBIN_MASTER_KEY = '$2a$10$w858h30yA.9wz3xLgP13U.Kx840sY754P2x9n3Z44q97800762y0O'; // 替换为真实的 Master Key
-    const JSONBIN_ACCESS_KEY = '$2a$10$8g4y14h7v4034Z3/Z/uB4.v829/X0/L0/3q17424K/n07X381/A46'; // 替换为真实的 Access Key
-    let JSONBIN_BIN_ID = localStorage.getItem('dayandday_bin_id') || '67c7cf59acd3cb34a815a519'; // 预先创建好的空 BIN_ID
-
-    // 内存中的数据缓存
-    let cachedData = {};
-
     // --- State ---
     const STORAGE_KEY = 'dayandday_data';
     let currentDate = new Date(); // 日历当前显示的月份
@@ -24,7 +15,6 @@ document.addEventListener('DOMContentLoaded', () => {
     let sleepChartInstance = null;
 
     // --- DOM Elements ---
-    const globalLoading = document.getElementById('global-loading');
     const calendarMonthYear = document.getElementById('calendar-month-year');
     const calendarDays = document.getElementById('calendar-days');
     const prevMonthBtn = document.getElementById('prev-month');
@@ -73,18 +63,13 @@ document.addEventListener('DOMContentLoaded', () => {
     init();
 
     async function init() {
-        // 先尝试从本地加载，以便页面能立刻渲染
-        loadDataFromLocal();
-        updateAll();
-
-        // 从云端加载数据
-        await loadDataFromCloud();
-
         // 设置默认为今天
         const today = new Date();
         selectedDateStr = formatDate(today);
         currentDate = new Date(today.getFullYear(), today.getMonth(), 1);
         
+        updateAll();
+
         // 绑定事件
         prevMonthBtn.addEventListener('click', () => changeMonth(-1));
         nextMonthBtn.addEventListener('click', () => changeMonth(1));
@@ -209,92 +194,34 @@ document.addEventListener('DOMContentLoaded', () => {
         return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
     }
 
-    // --- JSONBin API Functions ---
-    async function loadDataFromCloud() {
-        showLoading();
-        try {
-            // 如果 localStorage 里有以前的旧数据，并且云端是空的，可以考虑做一次数据迁移。
-            // 这里为了简单，我们优先读取云端，如果云端失败或为空，再退回本地
-            const response = await fetch(`${JSONBIN_URL}/${JSONBIN_BIN_ID}/latest`, {
-                method: 'GET',
-                headers: {
-                    'X-Access-Key': JSONBIN_ACCESS_KEY
-                }
-            });
-            if (response.ok) {
-                const json = await response.json();
-                cachedData = json.record || {};
-            } else {
-                console.error('Failed to load from cloud, fallback to local');
-                loadDataFromLocal();
-            }
-        } catch (error) {
-            console.error('Error loading data:', error);
-            loadDataFromLocal();
-        } finally {
-            hideLoading();
-            updateAll(); // 确保加载完成后更新UI
-        }
-    }
-
-    async function saveDataToCloud() {
-        showLoading();
-        try {
-            const response = await fetch(`${JSONBIN_URL}/${JSONBIN_BIN_ID}`, {
-                method: 'PUT',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-Master-Key': JSONBIN_MASTER_KEY
-                },
-                body: JSON.stringify(cachedData)
-            });
-            if (!response.ok) {
-                console.error('Failed to save to cloud');
-            } else {
-                // 保存成功后也顺便备份一份在本地
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(cachedData));
-            }
-        } catch (error) {
-            console.error('Error saving data:', error);
-        } finally {
-            hideLoading();
-        }
-    }
-
-    function loadDataFromLocal() {
-        const stored = localStorage.getItem(STORAGE_KEY);
-        cachedData = stored ? JSON.parse(stored) : {};
-    }
-
-    function showLoading() {
-        if (globalLoading) globalLoading.classList.add('active');
-    }
-
-    function hideLoading() {
-        if (globalLoading) globalLoading.classList.remove('active');
-    }
-
     // --- Data Management ---
-    // 获取所有数据（从内存缓存读取）
+    // 获取所有数据
     function getAllData() {
-        return cachedData;
+        const dataStr = localStorage.getItem(STORAGE_KEY);
+        return dataStr ? JSON.parse(dataStr) : {};
+    }
+
+    function saveAllData(data) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
     }
 
     // 获取某天数据
     function getDayData(dateStr) {
-        return cachedData[dateStr] || {
+        const allData = getAllData();
+        return allData[dateStr] || {
             weight: null,
             meals: [],
             sleep: { start: '', end: '' },
             activities: [],
-            todos: [] // 新增待办事项
+            todos: []
         };
     }
 
-    // 更新某天数据并保存到云端
-    async function updateDayData(dateStr, updater) {
-        if (!cachedData[dateStr]) {
-            cachedData[dateStr] = {
+    // 更新某天数据
+    function updateDayData(dateStr, updater) {
+        const allData = getAllData();
+        if (!allData[dateStr]) {
+            allData[dateStr] = {
                 weight: null,
                 meals: [],
                 sleep: { start: '', end: '' },
@@ -302,18 +229,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 todos: []
             };
         }
-        // 如果旧数据没有 todos 字段，初始化它
-        if (!cachedData[dateStr].todos) {
-            cachedData[dateStr].todos = [];
+        
+        if (!allData[dateStr].todos) {
+            allData[dateStr].todos = [];
         }
 
-        updater(cachedData[dateStr]);
-        
-        // 更新 UI 避免等待云端请求时的卡顿感
+        updater(allData[dateStr]);
+        saveAllData(allData);
         updateAll();
-        
-        // 异步保存到云端
-        await saveDataToCloud();
     }
 
     // 获取展示用体重 (带单位)
